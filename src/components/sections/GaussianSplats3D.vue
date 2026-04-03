@@ -130,6 +130,7 @@ let viewer: GaussianSplats3D.Viewer | null = null;
 let viewerMountElement: HTMLDivElement | null = null;
 let viewerStarted = false;
 let loadSequence = 0;
+let hasLoadedScene = false;
 
 const controlLimits = {
   minPolarAngle: Math.PI * 0.3,
@@ -152,6 +153,7 @@ const disposeViewer = async () => {
   if (!viewer) {
     removeNodeIfPresent(viewerMountElement);
     viewerMountElement = null;
+    hasLoadedScene = false;
     return;
   }
 
@@ -161,6 +163,7 @@ const disposeViewer = async () => {
   viewer = null;
   viewerMountElement = null;
   viewerStarted = false;
+  hasLoadedScene = false;
 
   const unsafeViewer = currentViewer as GaussianSplats3D.Viewer & Record<string, any>;
   unsafeViewer.disposing = true;
@@ -214,6 +217,7 @@ const disposeViewer = async () => {
   unsafeViewer.infoPanel?.setContainer?.(null);
 
   if (currentViewer.renderer) {
+    currentViewer.renderer.forceContextLoss?.();
     removeNodeIfPresent(currentViewer.renderer.domElement);
     currentViewer.renderer.dispose?.();
     currentViewer.renderer = null;
@@ -247,6 +251,26 @@ const waitForNextFrame = () => {
   return new Promise<void>((resolve) => {
     window.requestAnimationFrame(() => resolve());
   });
+};
+
+const waitForViewerIdle = async (currentViewer: GaussianSplats3D.Viewer, sequence: number) => {
+  const unsafeViewer = currentViewer as GaussianSplats3D.Viewer & Record<string, any>;
+  const startTime = performance.now();
+
+  while (sequence === loadSequence) {
+    const isBusy = Boolean(unsafeViewer.isLoadingOrUnloading?.());
+    if (!isBusy) {
+      return;
+    }
+
+    if (performance.now() - startTime > 60000) {
+      throw new Error('Timed out while waiting for the 3DGS scene to finish loading.');
+    }
+
+    await new Promise<void>((resolve) => {
+      window.setTimeout(resolve, 50);
+    });
+  }
 };
 
 const createViewer = (sceneCase: SceneCase) => {
@@ -315,47 +339,20 @@ const loadScene = async (sceneCase: SceneCase) => {
   loadError.value = '';
 
   try {
-    await disposeViewer();
-    await waitForNextFrame();
+    let currentViewer = viewer;
+    if (!currentViewer) {
+      const nextViewer = createViewer(sceneCase);
+      if (!nextViewer) {
+        return;
+      }
 
-    if (currentSequence !== loadSequence) {
-      return;
+      viewer = nextViewer;
+      currentViewer = nextViewer;
     }
 
-    const nextViewer = createViewer(sceneCase);
-    if (!nextViewer) {
-      return;
-    }
-
-    viewer = nextViewer;
-
-    const currentViewer = nextViewer;
     if (!currentViewer) {
       return;
     }
-
-    const progressiveLoadEnabled = Boolean(
-      (sceneCase.sceneOptions as Record<string, unknown>).progressiveLoad
-    );
-
-    if (progressiveLoadEnabled && !viewerStarted) {
-      currentViewer.start();
-      currentViewer.perspectiveControls.stopListenToKeyEvents();
-      currentViewer.orthographicControls.stopListenToKeyEvents();
-      viewerStarted = true;
-    }
-
-    await currentViewer.addSplatScene(sceneCase.path, {
-      ...sceneCase.sceneOptions,
-      showLoadingUI: true,
-    });
-
-    if (currentSequence !== loadSequence) {
-      await disposeViewer();
-      return;
-    }
-
-    applySceneView(currentViewer, sceneCase);
 
     if (!viewerStarted) {
       currentViewer.start();
@@ -364,10 +361,45 @@ const loadScene = async (sceneCase: SceneCase) => {
       viewerStarted = true;
     }
 
+    if (hasLoadedScene) {
+      await waitForViewerIdle(currentViewer, currentSequence);
+
+      if (currentSequence !== loadSequence) {
+        return;
+      }
+
+      await currentViewer.removeSplatScene(0, false);
+      await waitForNextFrame();
+
+      if (currentSequence !== loadSequence) {
+        return;
+      }
+
+      hasLoadedScene = false;
+    }
+
+    await currentViewer.addSplatScene(sceneCase.path, {
+      ...sceneCase.sceneOptions,
+      showLoadingUI: true,
+    });
+
+    const progressiveLoadEnabled = Boolean(
+      (sceneCase.sceneOptions as Record<string, unknown>).progressiveLoad
+    );
+    if (progressiveLoadEnabled) {
+      await waitForViewerIdle(currentViewer, currentSequence);
+    }
+
+    if (currentSequence !== loadSequence) {
+      return;
+    }
+
+    applySceneView(currentViewer, sceneCase);
+    hasLoadedScene = true;
     activeCaseKey.value = sceneCase.key;
   } catch (error) {
     if (currentSequence === loadSequence) {
-      await disposeViewer();
+      hasLoadedScene = false;
       loadError.value = error instanceof Error ? error.message : 'Failed to load the 3DGS scene.';
       console.error(error);
     }
