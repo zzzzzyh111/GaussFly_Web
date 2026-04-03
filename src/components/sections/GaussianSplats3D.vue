@@ -80,7 +80,7 @@ const sceneCases: SceneCase[] = [
     sceneOptions: {
       splatAlphaRemovalThreshold: 0,
       showLoadingUI: true,
-      progressiveLoad: false,
+      progressiveLoad: true,
       position: [0, 0, 0.5],
       rotation: quaternionFromEulerDegrees(0, 8, 0),
       scale: [1, 1, 1],
@@ -97,7 +97,7 @@ const sceneCases: SceneCase[] = [
     sceneOptions: {
       splatAlphaRemovalThreshold: 0,
       showLoadingUI: true,
-      progressiveLoad: false,
+      progressiveLoad: true,
       position: [0, 0, 0.5],
       rotation: quaternionFromEulerDegrees(0, 22, 0),
       scale: [1, 1, 1],
@@ -114,7 +114,7 @@ const sceneCases: SceneCase[] = [
     sceneOptions: {
       splatAlphaRemovalThreshold: 0,
       showLoadingUI: true,
-      progressiveLoad: false,
+      progressiveLoad: true,
       position: [0, 0, 0.5],
       rotation: quaternionFromEulerDegrees(0, -18, 0),
       scale: [1, 1, 1],
@@ -247,8 +247,6 @@ const createViewer = (sceneCase: SceneCase) => {
     initialCameraLookAt: sceneCase.cameraLookAt,
     sharedMemoryForWorkers: false,
     gpuAcceleratedSort: false,
-    integerBasedSort: false,
-    splatSortDistanceMapPrecision: 20,
     sceneRevealMode: GaussianSplats3D.SceneRevealMode.Instant,
   });
   disableClickToFocus(nextViewer);
@@ -316,11 +314,7 @@ const loadScene = async (sceneCase: SceneCase) => {
       return;
     }
 
-    const progressiveLoadEnabled = Boolean(
-      (sceneCase.sceneOptions as Record<string, unknown>).progressiveLoad
-    );
-
-    if (progressiveLoadEnabled && !viewerStarted) {
+    if (!viewerStarted) {
       currentViewer.start();
       currentViewer.perspectiveControls.stopListenToKeyEvents();
       currentViewer.orthographicControls.stopListenToKeyEvents();
@@ -338,13 +332,6 @@ const loadScene = async (sceneCase: SceneCase) => {
     }
 
     applySceneView(currentViewer, sceneCase);
-
-    if (!viewerStarted) {
-      currentViewer.start();
-      currentViewer.perspectiveControls.stopListenToKeyEvents();
-      currentViewer.orthographicControls.stopListenToKeyEvents();
-      viewerStarted = true;
-    }
 
     activeCaseKey.value = sceneCase.key;
   } catch (error) {
