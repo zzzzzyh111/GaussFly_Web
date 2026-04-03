@@ -164,13 +164,31 @@ const disposeViewer = async () => {
 
   const unsafeViewer = currentViewer as GaussianSplats3D.Viewer & Record<string, any>;
 
+  const waitPromises: Promise<unknown>[] = [];
   const downloadPromises = Object.values(unsafeViewer.splatSceneDownloadPromises || {});
   for (const downloadPromise of downloadPromises) {
+    if (downloadPromise?.promise) {
+      waitPromises.push(downloadPromise.promise);
+    }
     try {
       downloadPromise.abort?.('Scene disposed');
     } catch (error) {
       console.warn(error);
     }
+  }
+
+  if (unsafeViewer.splatSceneDownloadAndBuildPromise) {
+    waitPromises.push(unsafeViewer.splatSceneDownloadAndBuildPromise);
+  }
+
+  if (unsafeViewer.sortPromise) {
+    waitPromises.push(unsafeViewer.sortPromise);
+  }
+
+  try {
+    await Promise.allSettled(waitPromises);
+  } catch (error) {
+    console.warn(error);
   }
 
   currentViewer.stop?.();
@@ -208,6 +226,13 @@ const disposeViewer = async () => {
   unsafeViewer.threeScene = null;
   unsafeViewer.splatRenderReady = false;
   unsafeViewer.initialized = false;
+  unsafeViewer.sortPromise = null;
+  unsafeViewer.splatSceneDownloadPromises = {};
+  unsafeViewer.splatSceneDownloadAndBuildPromise = null;
+  unsafeViewer.sortWorkerSortedIndexes = null;
+  unsafeViewer.sortWorkerIndexesToSort = null;
+  unsafeViewer.sortWorkerPrecomputedDistances = null;
+  unsafeViewer.sortWorkerTransforms = null;
   unsafeViewer.disposed = true;
   unsafeViewer.disposing = false;
   unsafeViewer.disposePromise = null;
@@ -312,7 +337,11 @@ const loadScene = async (sceneCase: SceneCase) => {
       return;
     }
 
-    if (!viewerStarted) {
+    const progressiveLoadEnabled = Boolean(
+      (sceneCase.sceneOptions as Record<string, unknown>).progressiveLoad
+    );
+
+    if (progressiveLoadEnabled && !viewerStarted) {
       currentViewer.start();
       currentViewer.perspectiveControls.stopListenToKeyEvents();
       currentViewer.orthographicControls.stopListenToKeyEvents();
@@ -330,6 +359,13 @@ const loadScene = async (sceneCase: SceneCase) => {
     }
 
     applySceneView(currentViewer, sceneCase);
+
+    if (!viewerStarted) {
+      currentViewer.start();
+      currentViewer.perspectiveControls.stopListenToKeyEvents();
+      currentViewer.orthographicControls.stopListenToKeyEvents();
+      viewerStarted = true;
+    }
 
     activeCaseKey.value = sceneCase.key;
   } catch (error) {
