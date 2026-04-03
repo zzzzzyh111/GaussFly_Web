@@ -252,6 +252,16 @@ const waitForNextFrame = () => {
   });
 };
 
+const waitForProgressiveSceneBuild = async (currentViewer: GaussianSplats3D.Viewer) => {
+  const unsafeViewer = currentViewer as GaussianSplats3D.Viewer & Record<string, any>;
+  const buildPromise = unsafeViewer.splatSceneDownloadAndBuildPromise;
+  if (!buildPromise) {
+    return;
+  }
+
+  await buildPromise;
+};
+
 const createViewer = (sceneCase: SceneCase) => {
   const containerElement = containerRef.value;
   if (!containerElement) {
@@ -352,6 +362,12 @@ const loadScene = async (sceneCase: SceneCase) => {
       ...sceneCase.sceneOptions,
       showLoadingUI: true,
     });
+
+    if (progressiveLoadEnabled) {
+      // gaussian-splats-3d resolves addSplatScene() after the first progressive section is visible.
+      // Keep the switch in-flight until the full download/build promise completes.
+      await waitForProgressiveSceneBuild(currentViewer);
+    }
 
     if (currentSequence !== loadSequence) {
       await disposeViewer();
