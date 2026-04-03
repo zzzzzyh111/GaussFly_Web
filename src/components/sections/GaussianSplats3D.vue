@@ -47,6 +47,7 @@ const sceneCases: SceneCase[] = [
     sceneOptions: {
       splatAlphaRemovalThreshold: 5,
       showLoadingUI: true,
+      progressiveLoad: true,
       position: [0, 0, 0.5],
       rotation: quaternionFromEulerDegrees(0, -10, 0),
       scale: [1, 1, 1],
@@ -79,6 +80,7 @@ const sceneCases: SceneCase[] = [
     sceneOptions: {
       splatAlphaRemovalThreshold: 5,
       showLoadingUI: true,
+      progressiveLoad: true,
       position: [0, 0, 0.5],
       rotation: quaternionFromEulerDegrees(0, 8, 0),
       scale: [1, 1, 1],
@@ -95,6 +97,7 @@ const sceneCases: SceneCase[] = [
     sceneOptions: {
       splatAlphaRemovalThreshold: 5,
       showLoadingUI: true,
+      progressiveLoad: true,
       position: [0, 0, 0.5],
       rotation: quaternionFromEulerDegrees(0, 22, 0),
       scale: [1, 1, 1],
@@ -111,6 +114,7 @@ const sceneCases: SceneCase[] = [
     sceneOptions: {
       splatAlphaRemovalThreshold: 5,
       showLoadingUI: true,
+      progressiveLoad: true,
       position: [0, 0, 0.5],
       rotation: quaternionFromEulerDegrees(0, -18, 0),
       scale: [1, 1, 1],
@@ -242,6 +246,8 @@ const createViewer = (sceneCase: SceneCase) => {
     initialCameraPosition: sceneCase.cameraPosition,
     initialCameraLookAt: sceneCase.cameraLookAt,
     sharedMemoryForWorkers: false,
+    gpuAcceleratedSort: false,
+    sceneRevealMode: GaussianSplats3D.SceneRevealMode.Instant,
   });
   disableClickToFocus(nextViewer);
 
@@ -308,6 +314,13 @@ const loadScene = async (sceneCase: SceneCase) => {
       return;
     }
 
+    if (!viewerStarted) {
+      currentViewer.start();
+      currentViewer.perspectiveControls.stopListenToKeyEvents();
+      currentViewer.orthographicControls.stopListenToKeyEvents();
+      viewerStarted = true;
+    }
+
     await currentViewer.addSplatScene(sceneCase.path, {
       ...sceneCase.sceneOptions,
       showLoadingUI: true,
@@ -319,11 +332,6 @@ const loadScene = async (sceneCase: SceneCase) => {
     }
 
     applySceneView(currentViewer, sceneCase);
-
-    currentViewer.start();
-    currentViewer.perspectiveControls.stopListenToKeyEvents();
-    currentViewer.orthographicControls.stopListenToKeyEvents();
-    viewerStarted = true;
 
     activeCaseKey.value = sceneCase.key;
   } catch (error) {
