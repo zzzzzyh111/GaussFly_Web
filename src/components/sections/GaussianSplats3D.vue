@@ -253,26 +253,6 @@ const waitForNextFrame = () => {
   });
 };
 
-const waitForViewerIdle = async (currentViewer: GaussianSplats3D.Viewer, sequence: number) => {
-  const unsafeViewer = currentViewer as GaussianSplats3D.Viewer & Record<string, any>;
-  const startTime = performance.now();
-
-  while (sequence === loadSequence) {
-    const isBusy = Boolean(unsafeViewer.isLoadingOrUnloading?.());
-    if (!isBusy) {
-      return;
-    }
-
-    if (performance.now() - startTime > 60000) {
-      throw new Error('Timed out while waiting for the 3DGS scene to finish loading.');
-    }
-
-    await new Promise<void>((resolve) => {
-      window.setTimeout(resolve, 50);
-    });
-  }
-};
-
 const createViewer = (sceneCase: SceneCase) => {
   const containerElement = containerRef.value;
   if (!containerElement) {
@@ -340,6 +320,21 @@ const loadScene = async (sceneCase: SceneCase) => {
 
   try {
     let currentViewer = viewer;
+    const viewerBusy = currentViewer
+      ? Boolean((currentViewer as GaussianSplats3D.Viewer & Record<string, any>).isLoadingOrUnloading?.())
+      : false;
+
+    if (currentViewer && viewerBusy) {
+      await disposeViewer();
+      await waitForNextFrame();
+
+      if (currentSequence !== loadSequence) {
+        return;
+      }
+
+      currentViewer = null;
+    }
+
     if (!currentViewer) {
       const nextViewer = createViewer(sceneCase);
       if (!nextViewer) {
@@ -362,12 +357,6 @@ const loadScene = async (sceneCase: SceneCase) => {
     }
 
     if (hasLoadedScene) {
-      await waitForViewerIdle(currentViewer, currentSequence);
-
-      if (currentSequence !== loadSequence) {
-        return;
-      }
-
       await currentViewer.removeSplatScene(0, false);
       await waitForNextFrame();
 
@@ -382,13 +371,6 @@ const loadScene = async (sceneCase: SceneCase) => {
       ...sceneCase.sceneOptions,
       showLoadingUI: true,
     });
-
-    const progressiveLoadEnabled = Boolean(
-      (sceneCase.sceneOptions as Record<string, unknown>).progressiveLoad
-    );
-    if (progressiveLoadEnabled) {
-      await waitForViewerIdle(currentViewer, currentSequence);
-    }
 
     if (currentSequence !== loadSequence) {
       return;
