@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { VueLatex } from 'vatex';
 
-const frameworkImageSrc = '/Framework.jpeg';
+const frameworkImageSrc = `${import.meta.env.BASE_URL}Framework.jpeg`;
 </script>
 
 <template>
