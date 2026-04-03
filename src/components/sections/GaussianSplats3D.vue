@@ -47,7 +47,6 @@ const sceneCases: SceneCase[] = [
     sceneOptions: {
       splatAlphaRemovalThreshold: 5,
       showLoadingUI: true,
-      progressiveLoad: true,
       position: [0, 0, 0.5],
       rotation: quaternionFromEulerDegrees(0, -10, 0),
       scale: [1, 1, 1],
@@ -64,7 +63,6 @@ const sceneCases: SceneCase[] = [
     sceneOptions: {
       splatAlphaRemovalThreshold: 5,
       showLoadingUI: true,
-      progressiveLoad: true,
       position: [0, 0, 0.5],
       rotation: quaternionFromEulerDegrees(0, 0, 0),
       scale: [1, 1, 1],
