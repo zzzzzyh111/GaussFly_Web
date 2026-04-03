@@ -12,6 +12,8 @@ type SceneCase = {
   sceneOptions: Parameters<GaussianSplats3D.Viewer['addSplatScene']>[1];
 };
 
+const assetPath = (path: string) => `${import.meta.env.BASE_URL}${path}`;
+
 const degreesToRadians = (degrees: number) => degrees * (Math.PI / 180);
 
 const quaternionFromEulerDegrees = (x: number, y: number, z: number): [number, number, number, number] => {
@@ -39,7 +41,7 @@ const sceneCases: SceneCase[] = [
     key: 'case-1',
     label: 'Scene A',
     format: '.splat',
-    path: './3dgs/arclab.splat',
+    path: assetPath('3dgs/arclab.splat'),
     cameraPosition: [0.5, -1.0, 4.8],
     cameraLookAt: [0, -1.0, -0.2],
     sceneOptions: {
@@ -55,7 +57,7 @@ const sceneCases: SceneCase[] = [
     key: 'case-2',
     label: 'Scene B',
     format: '.ply',
-    path: './3dgs/uavlab_mod.ply',
+    path: assetPath('3dgs/uavlab_mod.ply'),
     cameraPosition: [0.5, -1.0, 4.4],
     cameraLookAt: [0, -1.0, -0.2],
     sceneOptions: {
@@ -71,7 +73,7 @@ const sceneCases: SceneCase[] = [
     key: 'case-3',
     label: 'Obstacle 1',
     format: '.splat',
-    path: './3dgs/obstacle1.splat',
+    path: assetPath('3dgs/obstacle1.splat'),
     cameraPosition: [0.2, -0.9, 7.2],
     cameraLookAt: [0, -0.9, 0.1],
     sceneOptions: {
@@ -87,7 +89,7 @@ const sceneCases: SceneCase[] = [
     key: 'case-4',
     label: 'Obstacle 2',
     format: '.splat',
-    path: './3dgs/obstacle2.splat',
+    path: assetPath('3dgs/obstacle2.splat'),
     cameraPosition: [-0.8, -1.0, 7.0],
     cameraLookAt: [-0.2, -1.0, 0.4],
     sceneOptions: {
@@ -103,7 +105,7 @@ const sceneCases: SceneCase[] = [
     key: 'case-5',
     label: 'Target',
     format: '.splat',
-    path: './3dgs/target.splat',
+    path: assetPath('3dgs/target.splat'),
     cameraPosition: [-0.6, -0.95, 7.1],
     cameraLookAt: [0, -1.0, 0.2],
     sceneOptions: {

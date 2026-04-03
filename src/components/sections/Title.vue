@@ -4,7 +4,7 @@ import { ElIcon } from 'element-plus'
 import { Document, Files, MagicStick, Picture, DataAnalysis, Film } from '@element-plus/icons-vue'
 
 // logo地址，没有则置为""即可
-const logo = './ICG_GROUP.png'
+const logo = `${import.meta.env.BASE_URL}ICG_GROUP.png`
 
 // 标题
 const title = 'Contrastive Reinforcement Learning for Visuomotor Policies in 3D Radiance Fields'

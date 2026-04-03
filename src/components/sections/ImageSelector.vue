@@ -1,18 +1,20 @@
 <script setup>
 import { computed, ref, onMounted } from 'vue';
 
+const assetPath = (path) => `${import.meta.env.BASE_URL}${path}`;
+
 const selectorItems = [
   {
     key: '486',
     label: 'Real-World Trajectories',
-    outputPath: './image_selector/output/result1.jpeg',
+    outputPath: assetPath('image_selector/output/result1.jpeg'),
     captionText:
       'Representative real-world flight trajectories in two indoor environments. Top: Third-person views of the AAV navigating towards the goal. Middle: Consecutive monocular FPV observations captured onboard. Bottom: Executed 2D flight trajectories with velocity profiles. Despite varying obstacle layouts and visual textures, the proposed framework achieves robust and collision-free zero-shot navigation across environments.',
   },
   {
     key: 'mmk',
     label: 'Simulation Trajectories',
-    outputPath: './image_selector/output/result2.jpeg',
+    outputPath: assetPath('image_selector/output/result2.jpeg'),
     captionText:
       'Visualization of representative flight trajectories. Our framework (red) generates the smoothest and most direct path in the unseen environment, whereas baselines suffer from collisions or highly curved detours.ion from the same start marker.',
   },
