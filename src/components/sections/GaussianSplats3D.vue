@@ -78,7 +78,7 @@ const sceneCases: SceneCase[] = [
     cameraPosition: [0.2, -0.9, 7.2],
     cameraLookAt: [0, -0.9, 0.1],
     sceneOptions: {
-      splatAlphaRemovalThreshold: 1,
+      splatAlphaRemovalThreshold: 0,
       showLoadingUI: true,
       progressiveLoad: false,
       position: [0, 0, 0.5],
@@ -95,7 +95,7 @@ const sceneCases: SceneCase[] = [
     cameraPosition: [-0.8, -1.0, 7.0],
     cameraLookAt: [-0.2, -1.0, 0.4],
     sceneOptions: {
-      splatAlphaRemovalThreshold: 1,
+      splatAlphaRemovalThreshold: 0,
       showLoadingUI: true,
       progressiveLoad: false,
       position: [0, 0, 0.5],
@@ -112,7 +112,7 @@ const sceneCases: SceneCase[] = [
     cameraPosition: [-0.6, -0.95, 7.1],
     cameraLookAt: [0, -1.0, 0.2],
     sceneOptions: {
-      splatAlphaRemovalThreshold: 1,
+      splatAlphaRemovalThreshold: 0,
       showLoadingUI: true,
       progressiveLoad: false,
       position: [0, 0, 0.5],
