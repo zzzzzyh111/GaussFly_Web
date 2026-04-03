@@ -47,6 +47,7 @@ const sceneCases: SceneCase[] = [
     sceneOptions: {
       splatAlphaRemovalThreshold: 5,
       showLoadingUI: true,
+      progressiveLoad: true,
       position: [0, 0, 0.5],
       rotation: quaternionFromEulerDegrees(0, -10, 0),
       scale: [1, 1, 1],
@@ -63,6 +64,7 @@ const sceneCases: SceneCase[] = [
     sceneOptions: {
       splatAlphaRemovalThreshold: 5,
       showLoadingUI: true,
+      progressiveLoad: true,
       position: [0, 0, 0.5],
       rotation: quaternionFromEulerDegrees(0, 0, 0),
       scale: [1, 1, 1],
@@ -128,7 +130,6 @@ let viewer: GaussianSplats3D.Viewer | null = null;
 let viewerMountElement: HTMLDivElement | null = null;
 let viewerStarted = false;
 let loadSequence = 0;
-let hasLoadedScene = false;
 
 const controlLimits = {
   minPolarAngle: Math.PI * 0.3,
@@ -151,7 +152,6 @@ const disposeViewer = async () => {
   if (!viewer) {
     removeNodeIfPresent(viewerMountElement);
     viewerMountElement = null;
-    hasLoadedScene = false;
     return;
   }
 
@@ -161,32 +161,16 @@ const disposeViewer = async () => {
   viewer = null;
   viewerMountElement = null;
   viewerStarted = false;
-  hasLoadedScene = false;
 
   const unsafeViewer = currentViewer as GaussianSplats3D.Viewer & Record<string, any>;
-  unsafeViewer.disposing = true;
 
-  const waitPromises: Promise<unknown>[] = [];
   const downloadPromises = Object.values(unsafeViewer.splatSceneDownloadPromises || {});
   for (const downloadPromise of downloadPromises) {
-    if (downloadPromise?.promise) {
-      waitPromises.push(downloadPromise.promise);
-    }
     try {
       downloadPromise.abort?.('Scene disposed');
     } catch (error) {
       console.warn(error);
     }
-  }
-
-  if (unsafeViewer.sortPromise) {
-    waitPromises.push(unsafeViewer.sortPromise);
-  }
-
-  try {
-    await Promise.allSettled(waitPromises);
-  } catch (error) {
-    console.warn(error);
   }
 
   currentViewer.stop?.();
@@ -215,7 +199,6 @@ const disposeViewer = async () => {
   unsafeViewer.infoPanel?.setContainer?.(null);
 
   if (currentViewer.renderer) {
-    currentViewer.renderer.forceContextLoss?.();
     removeNodeIfPresent(currentViewer.renderer.domElement);
     currentViewer.renderer.dispose?.();
     currentViewer.renderer = null;
@@ -225,13 +208,6 @@ const disposeViewer = async () => {
   unsafeViewer.threeScene = null;
   unsafeViewer.splatRenderReady = false;
   unsafeViewer.initialized = false;
-  unsafeViewer.sortPromise = null;
-  unsafeViewer.splatSceneDownloadPromises = {};
-  unsafeViewer.splatSceneDownloadAndBuildPromise = null;
-  unsafeViewer.sortWorkerSortedIndexes = null;
-  unsafeViewer.sortWorkerIndexesToSort = null;
-  unsafeViewer.sortWorkerPrecomputedDistances = null;
-  unsafeViewer.sortWorkerTransforms = null;
   unsafeViewer.disposed = true;
   unsafeViewer.disposing = false;
   unsafeViewer.disposePromise = null;
@@ -317,32 +293,21 @@ const loadScene = async (sceneCase: SceneCase) => {
   loadError.value = '';
 
   try {
-    let currentViewer = viewer;
-    const viewerBusy = currentViewer
-      ? Boolean((currentViewer as GaussianSplats3D.Viewer & Record<string, any>).isLoadingOrUnloading?.())
-      : false;
+    await disposeViewer();
+    await waitForNextFrame();
 
-    if (currentViewer && viewerBusy) {
-      await disposeViewer();
-      await waitForNextFrame();
-
-      if (currentSequence !== loadSequence) {
-        return;
-      }
-
-      currentViewer = null;
+    if (currentSequence !== loadSequence) {
+      return;
     }
 
-    if (!currentViewer) {
-      const nextViewer = createViewer(sceneCase);
-      if (!nextViewer) {
-        return;
-      }
-
-      viewer = nextViewer;
-      currentViewer = nextViewer;
+    const nextViewer = createViewer(sceneCase);
+    if (!nextViewer) {
+      return;
     }
 
+    viewer = nextViewer;
+
+    const currentViewer = nextViewer;
     if (!currentViewer) {
       return;
     }
@@ -354,32 +319,22 @@ const loadScene = async (sceneCase: SceneCase) => {
       viewerStarted = true;
     }
 
-    if (hasLoadedScene) {
-      await currentViewer.removeSplatScene(0, false);
-      await waitForNextFrame();
-
-      if (currentSequence !== loadSequence) {
-        return;
-      }
-
-      hasLoadedScene = false;
-    }
-
     await currentViewer.addSplatScene(sceneCase.path, {
       ...sceneCase.sceneOptions,
       showLoadingUI: true,
     });
 
     if (currentSequence !== loadSequence) {
+      await disposeViewer();
       return;
     }
 
     applySceneView(currentViewer, sceneCase);
-    hasLoadedScene = true;
+
     activeCaseKey.value = sceneCase.key;
   } catch (error) {
     if (currentSequence === loadSequence) {
-      hasLoadedScene = false;
+      await disposeViewer();
       loadError.value = error instanceof Error ? error.message : 'Failed to load the 3DGS scene.';
       console.error(error);
     }
