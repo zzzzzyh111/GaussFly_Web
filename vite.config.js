@@ -23,7 +23,7 @@ export default defineConfig({
       ],
     }),
   ],
-  base:'/GuassFly-Web',
+  base:'/GuassFly-Web/',
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))
