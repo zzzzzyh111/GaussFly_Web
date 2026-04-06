@@ -60,7 +60,7 @@ const authors = [
     address_flag: "1"
   },
   {
-    name: "Mir Feroshkan*",
+    name: "Mir Feroskhan*",
     icon: "",
     homepage: "https://sites.google.com/view/mir-feroskhan/about",
     address_flag: "1"
