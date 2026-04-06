@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import * as GaussianSplats3D from '@mkkellogg/gaussian-splats-3d';
 
 type SceneCase = {
@@ -40,8 +40,8 @@ const sceneCases: SceneCase[] = [
   {
     key: 'case-1',
     label: 'Scene A',
-    format: '.splat',
-    path: assetPath('3dgs/arclab.splat'),
+    format: '.ksplat',
+    path: assetPath('3dgs/arclab.ksplat'),
     cameraPosition: [0.5, -1.0, 4.8],
     cameraLookAt: [0, -1.0, -0.2],
     sceneOptions: {
@@ -51,14 +51,14 @@ const sceneCases: SceneCase[] = [
       position: [0, 0, 0.5],
       rotation: quaternionFromEulerDegrees(0, -10, 0),
       scale: [1, 1, 1],
-      format: GaussianSplats3D.SceneFormat.Splat,
+      format: GaussianSplats3D.SceneFormat.KSplat,
     },
   },
   {
     key: 'case-2',
     label: 'Scene B',
-    format: '.splat',
-    path: assetPath('3dgs/uavlab.splat'),
+    format: '.ksplat',
+    path: assetPath('3dgs/uavlab.ksplat'),
     cameraPosition: [0.5, -1.0, 4.4],
     cameraLookAt: [0, -1.0, -0.2],
     sceneOptions: {
@@ -68,7 +68,7 @@ const sceneCases: SceneCase[] = [
       position: [0, 0, 0.5],
       rotation: quaternionFromEulerDegrees(0, 0, 0),
       scale: [1, 1, 1],
-      format: GaussianSplats3D.SceneFormat.Splat,
+      format: GaussianSplats3D.SceneFormat.KSplat,
     },
   },
   {
@@ -124,12 +124,14 @@ const sceneCases: SceneCase[] = [
 const containerRef = ref<HTMLElement | null>(null);
 const activeCaseKey = ref(sceneCases[0].key);
 const isSwitching = ref(false);
+const isViewerBusy = ref(false);
 const loadError = ref('');
 
 let viewer: GaussianSplats3D.Viewer | null = null;
 let viewerMountElement: HTMLDivElement | null = null;
 let viewerStarted = false;
 let loadSequence = 0;
+let busyStateFrameId: number | null = null;
 
 const controlLimits = {
   minPolarAngle: Math.PI * 0.3,
@@ -226,6 +228,29 @@ const waitForNextFrame = () => {
     window.requestAnimationFrame(() => resolve());
   });
 };
+
+const getViewerBusyState = () => {
+  const currentViewer = viewer as (GaussianSplats3D.Viewer & Record<string, any>) | null;
+  if (!currentViewer) {
+    return false;
+  }
+
+  return Boolean(currentViewer.isLoadingOrUnloading?.()) || Boolean(currentViewer.isDisposingOrDisposed?.());
+};
+
+const syncViewerBusyState = () => {
+  isViewerBusy.value = getViewerBusyState();
+  busyStateFrameId = window.requestAnimationFrame(syncViewerBusyState);
+};
+
+const clearViewerBusyStateLoop = () => {
+  if (busyStateFrameId !== null) {
+    window.cancelAnimationFrame(busyStateFrameId);
+    busyStateFrameId = null;
+  }
+};
+
+const isSceneBusy = computed(() => isSwitching.value || isViewerBusy.value);
 
 const createViewer = (sceneCase: SceneCase) => {
   const containerElement = containerRef.value;
@@ -346,7 +371,7 @@ const loadScene = async (sceneCase: SceneCase) => {
 };
 
 const handleCaseChange = async (key: string) => {
-  if (isSwitching.value || key === activeCaseKey.value) {
+  if (isSceneBusy.value || key === activeCaseKey.value) {
     return;
   }
 
@@ -359,11 +384,13 @@ const handleCaseChange = async (key: string) => {
 };
 
 onMounted(() => {
+  syncViewerBusyState();
   void loadScene(sceneCases[0]);
 });
 
 onBeforeUnmount(() => {
   loadSequence += 1;
+  clearViewerBusyStateLoop();
   void disposeViewer();
 });
 </script>
@@ -385,7 +412,7 @@ onBeforeUnmount(() => {
             type="button"
             class="scene-button"
             :class="{ 'scene-button-active': activeCaseKey === sceneCase.key }"
-            :disabled="isSwitching"
+            :disabled="isSceneBusy"
             @click="handleCaseChange(sceneCase.key)"
           >
             {{ sceneCase.label }}
@@ -401,7 +428,7 @@ onBeforeUnmount(() => {
         </el-col>
         <p class="case-status">
           Current scene: {{ sceneCases.find((item) => item.key === activeCaseKey)?.label }}
-          <span v-if="isSwitching">, switching...</span>
+          <span v-if="isSceneBusy">, switching...</span>
         </p>
         <p v-if="loadError" class="case-error">{{ loadError }}</p>
       </el-col>

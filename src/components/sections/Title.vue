@@ -7,7 +7,7 @@ import { Document, Files, MagicStick, Picture, DataAnalysis, Film } from '@eleme
 const logo = `${import.meta.env.BASE_URL}ICG_GROUP.png`
 
 // 标题
-const title = 'Contrastive Reinforcement Learning for Visuomotor Policies in 3D Radiance Fields'
+const title = 'GaussFly: Contrastive Reinforcement Learning for Visuomotor Policies in 3D Gaussian Fields'
 
 // 标题颜色
 const title_color = '#000000'
