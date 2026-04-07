@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-const youtubeUrl = 'https://youtu.be/okp3_Xt_AnU';
+const youtubeUrl = 'https://youtu.be/nwZlAvrCiY8';
 
 const embedUrl = computed(() => {
   try {
