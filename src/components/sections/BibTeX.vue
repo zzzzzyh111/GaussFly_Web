@@ -3,7 +3,15 @@ export default {
   data() {
     return {
       bibtex: [
-        
+        '@misc{zhang2026gaussflycontrastivereinforcementlearning,',
+        '  title={GaussFly: Contrastive Reinforcement Learning for Visuomotor Policies in 3D Gaussian Fields},',
+        '  author={Yuhang Zhang and Mingsheng Li and Yujing Shang and Zhuoyuan Yu and Chao Yan and Jiaping Xiao and Mir Feroskhan},',
+        '  year={2026},',
+        '  eprint={2604.05062},',
+        '  archivePrefix={arXiv},',
+        '  primaryClass={cs.RO},',
+        '  url={https://arxiv.org/abs/2604.05062},',
+        '}',
       ],
     }
   },
